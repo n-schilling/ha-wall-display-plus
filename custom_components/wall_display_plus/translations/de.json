@@ -172,9 +172,6 @@
       "announcement_volume": {
         "name": "Ansage-Lautstärke"
       },
-      "minimum_brightness": {
-        "name": "Minimale Helligkeit"
-      },
       "dim_after": {
         "name": "Dimmen nach"
       },

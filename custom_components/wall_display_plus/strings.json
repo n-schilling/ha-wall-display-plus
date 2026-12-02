@@ -172,9 +172,6 @@
       "announcement_volume": {
         "name": "Announcement volume"
       },
-      "minimum_brightness": {
-        "name": "Minimum brightness"
-      },
       "dim_after": {
         "name": "Dim after"
       },

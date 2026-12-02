@@ -338,14 +338,14 @@ In Home Assistant a device belongs to a single integration, so the entities get 
 | Motion wakes screen (`switch`, configuration) | Whether motion in front of the display wakes the screen. Touch always does. Only on a display with a motion sensor (Wall Display XL). |
 | Dim screen when idle, Turn screen off when idle, Screen saver (`switch`, configuration) | The display's own screen settings. |
 | Announcement volume (`number`, configuration) | Volume of announcements that bring no volume of their own, 70 % by default, in steps of 10 %. Applies to `tts.speak` as well. The display goes back to its previous volume after each announcement, so music keeps its own volume. Can be changed from automations, for example quieter at night; see [Night mode](#night-mode). At 0 % such announcements are skipped: no text to speech, no upload, and the next announcement does not wait. |
-| Minimum brightness, Dim after, Screen off after, Screen saver after (`number`, configuration) | Minimum brightness in %, timeouts 10–3600 s. |
+| Dim after, Screen off after, Screen saver after (`number`, configuration) | Timeouts 10–3600 s. |
 | Test announcement volume (`button`, configuration) | Speaks a short test sentence ("This is a test of the announcement volume.", in German for a German Home Assistant) at the announcement volume. It uses the text-to-speech of the preferred voice assistant, otherwise Home Assistant's default engine. |
 | Clear speaker cache (`button`, configuration) | Deletes every clip this integration put on the display and creates a new secret for the file names. |
 | Restart display app (`button`, configuration) | Restarts only the display app, faster than restarting the device; helps when the dashboard hangs. |
 | Free memory, Free storage, Cached clips, Cache size, Announcement delay, App started (`sensor`, diagnostic) | How the display and the speaker are doing. *Cached clips* has the attribute *File prefix* (`homeassistant_<tag>_`): every file of this integration in the display's media library starts with it. Which text a clip holds is not shown anywhere, on purpose. *App started* moves without a device restart when the display app crashed or was restarted. *Announcement delay* is the time from the request to the start of the last announcement. |
 | CPU temperature, Cache hit rate (`sensor`, diagnostic, disabled by default) | Temperature of the display's processor; share of announcements played without creating and uploading them again (since Home Assistant started). |
 
-Manual brightness and automatic brightness are left out on purpose: while automatic brightness is on, the display reports its current brightness (0 while the screen is off) as the manual level, so turning the automatic off could leave the screen black.
+Brightness is left out on purpose. Since Home Assistant 2026.12 the official Shelly integration offers the automatic brightness and its minimum level. The manual level stays out: while automatic brightness is on, the display reports its current brightness (0 while the screen is off) as the manual level, so turning the automatic off could leave the screen black.
 
 ### Playing
 

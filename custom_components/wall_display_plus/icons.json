@@ -55,9 +55,6 @@
       "announcement_volume": {
         "default": "mdi:volume-high"
       },
-      "minimum_brightness": {
-        "default": "mdi:brightness-4"
-      },
       "dim_after": {
         "default": "mdi:brightness-5"
       },

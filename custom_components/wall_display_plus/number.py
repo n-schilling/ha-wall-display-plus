@@ -1,9 +1,10 @@
-"""Numbers: the announcement volume, and screen settings (minimum brightness, timeouts).
+"""Numbers: the announcement volume, and the screen timeouts.
 
-The manual brightness and the automatic brightness switch are left out on
-purpose: while automatic brightness is on, the display reports its current
-brightness (0 while the screen is off) as the manual level. Turning the
-automatic off could then leave the screen black.
+Brightness is left out on purpose. The official Shelly integration offers
+the automatic brightness and its minimum level since Home Assistant 2026.12.
+The manual level stays out: while automatic brightness is on, the display
+reports its current brightness (0 while the screen is off) as the manual
+level, so turning the automatic off could leave the screen black.
 """
 
 from __future__ import annotations
@@ -50,20 +51,7 @@ def _timeout(key: str, path: tuple[str, ...]) -> ScreenNumberDescription:
     )
 
 
-def _percent(key: str, path: tuple[str, ...]) -> ScreenNumberDescription:
-    return ScreenNumberDescription(
-        key=key,
-        path=path,
-        native_min_value=0,
-        native_max_value=100,
-        native_step=1,
-        native_unit_of_measurement=PERCENTAGE,
-        mode=NumberMode.SLIDER,
-    )
-
-
 NUMBERS: tuple[ScreenNumberDescription, ...] = (
-    _percent("minimum_brightness", ("brightness", "min_level")),
     _timeout("dim_after", ("brightness", "auto_dim", "timeout")),
     _timeout("screen_off_after", ("brightness", "auto_off", "timeout")),
     _timeout("screen_saver_after", ("screen_saver", "timeout")),

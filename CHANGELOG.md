@@ -4,6 +4,12 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-02
+
+### Removed
+
+- The number "Minimum brightness": since Home Assistant 2026.12 the official Shelly integration offers the same setting as "Minimum automatic display brightness". Automations and dashboards that used it need to switch to that entity; the old entity stays as "no longer provided" until it is deleted.
+
 ## [0.4.0] - 2026-12-02
 
 ### Changed

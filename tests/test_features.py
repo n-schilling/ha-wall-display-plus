@@ -418,7 +418,6 @@ async def test_screen_setting_writes_only_on_change(
         ("dim_after", 15, ("brightness", "auto_dim", "timeout")),
         ("screen_off_after", 120, ("brightness", "auto_off", "timeout")),
         ("screen_saver_after", 300, ("screen_saver", "timeout")),
-        ("minimum_brightness", 10, ("brightness", "min_level")),
     ],
 )
 async def test_screen_numbers(
@@ -478,7 +477,7 @@ async def test_screen_setting_errors(
         await hass.services.async_call(
             NUMBER_DOMAIN,
             SERVICE_SET_VALUE,
-            {ATTR_ENTITY_ID: _eid(hass, NUMBER_DOMAIN, "minimum_brightness"), ATTR_VALUE: 50},
+            {ATTR_ENTITY_ID: _eid(hass, NUMBER_DOMAIN, "dim_after"), ATTR_VALUE: 50},
             blocking=True,
         )
 
@@ -486,8 +485,14 @@ async def test_screen_setting_errors(
 async def test_no_manual_brightness_entities(
     hass: HomeAssistant, display: FakeDisplay, setup_entry: MockConfigEntry
 ) -> None:
-    """Manual and automatic brightness are not offered (could leave the screen black)."""
+    """No brightness entities: the official integration has them, manual could black out."""
     registry = er.async_get(hass)
+    assert (
+        registry.async_get_entity_id(
+            NUMBER_DOMAIN, "wall_display_plus", f"{MAC}_minimum_brightness"
+        )
+        is None
+    )
     assert (
         registry.async_get_entity_id(NUMBER_DOMAIN, "wall_display_plus", f"{MAC}_brightness")
         is None
