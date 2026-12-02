@@ -1,5 +1,5 @@
 # Test harness pinned to the Home Assistant release the integration is tested against
-pytest-homeassistant==2026.11.1
+pytest-homeassistant==2026.12.0
 # Requirements of the core integrations this one uses (tts, ffmpeg) that the
 # harness leaves out, at the versions this Home Assistant release pins
 mutagen==1.48.1

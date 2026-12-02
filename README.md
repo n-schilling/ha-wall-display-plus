@@ -366,7 +366,7 @@ Manual brightness and automatic brightness are left out on purpose: while automa
 
 ## Installation
 
-Wall Display Plus is part of the official catalog of the [Home Assistant Marketplace](https://www.home-assistant.io/integrations/marketplace/): you find it there by its name, with nothing to add first. There are three ways to install it, and each one is complete in itself. All need Home Assistant 2026.11 or later, and a text-to-speech engine for announcements (see [Text-to-speech engine](#text-to-speech-engine)); there are no requirements outside Home Assistant.
+Wall Display Plus is part of the official catalog of the [Home Assistant Marketplace](https://www.home-assistant.io/integrations/marketplace/): you find it there by its name, with nothing to add first. There are three ways to install it, and each one is complete in itself. All need Home Assistant 2026.12 or later, and a text-to-speech engine for announcements (see [Text-to-speech engine](#text-to-speech-engine)); there are no requirements outside Home Assistant.
 
 ### Easy installation
 
