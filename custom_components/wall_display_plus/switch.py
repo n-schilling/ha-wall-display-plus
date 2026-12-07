@@ -45,13 +45,6 @@ async def async_setup_entry(
     async_add_entities(entities)
 
 
-# The switch is named after what the sensor reacts to
-WAKE_SWITCH_KEYS = {
-    WakeSensor.MOTION: "motion_wakes_screen",
-    WakeSensor.PROXIMITY: "proximity_wakes_screen",
-}
-
-
 class WakesScreenSwitch(WallDisplayEntity, SwitchEntity):
     """Whether motion or someone coming close to the display wakes the screen.
 
@@ -65,7 +58,8 @@ class WakesScreenSwitch(WallDisplayEntity, SwitchEntity):
 
     def __init__(self, entry: WallDisplayConfigEntry, sensor: WakeSensor) -> None:
         """Initialize the switch."""
-        super().__init__(entry, WAKE_SWITCH_KEYS[sensor])
+        # Named after what the sensor reacts to: motion_wakes_screen, proximity_wakes_screen
+        super().__init__(entry, f"{sensor.name.lower()}_wakes_screen")
         self._sensor = sensor
 
     @property

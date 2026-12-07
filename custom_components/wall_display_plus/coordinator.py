@@ -147,7 +147,7 @@ class WallDisplayCoordinator(DataUpdateCoordinator[DisplayState]):
         # (Wall Display X2i) or none (Wall Display). The first poll finds out,
         # later polls never change it.
         self.wake_sensor: WakeSensor | None = None
-        self.wake_sensor_known = False
+        self._wake_sensor_asked = False
         self._failures = 0
         # Screen settings are written as whole sections: one write at a time
         self._ui_lock = asyncio.Lock()
@@ -239,7 +239,7 @@ class WallDisplayCoordinator(DataUpdateCoordinator[DisplayState]):
         """
         if self.wake_sensor is not None:
             return await self.client.get_wake_config(self.wake_sensor)
-        if self.wake_sensor_known:
+        if self._wake_sensor_asked:  # on an earlier poll, and there is none
             return {}
         for sensor in WakeSensor:
             try:
@@ -247,10 +247,9 @@ class WallDisplayCoordinator(DataUpdateCoordinator[DisplayState]):
             except WallDisplayUnsupportedError:
                 continue
             self.wake_sensor = sensor
-            self.wake_sensor_known = True
             return config
         _LOGGER.debug("The display has no sensor that wakes the screen")
-        self.wake_sensor_known = True
+        self._wake_sensor_asked = True
         return {}
 
     async def _async_cpu_temperature(self) -> float | None:

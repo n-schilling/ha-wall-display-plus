@@ -106,7 +106,6 @@ async def test_display_without_motion_sensor(
     diagnostics = await async_get_config_entry_diagnostics(hass, config_entry)
     assert diagnostics["device"]["model"] == "SAWD-0A1XX10EU1"
     assert coordinator.wake_sensor is None
-    assert coordinator.wake_sensor_known
 
 
 async def test_motion_sensor_is_decided_once(

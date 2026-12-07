@@ -4,6 +4,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-07
+
 ### Added
 
 - Wall Display X2i: the switch "Proximity wakes screen". The X2i wakes its screen by a proximity sensor instead of a motion sensor; which one a display has is asked from it.
