@@ -69,7 +69,7 @@ async def test_user_small_display(hass: HomeAssistant, display: FakeDisplay) -> 
     """The Wall Display (without XL) is accepted as well."""
     display.app = "WallDisplay"
     display.model = "SAWD-0A1XX10EU1"
-    display.has_motion = False
+    display.wake_sensor = None
     result = await _start(hass, {CONF_HOST: HOST})
     assert result["type"] is FlowResultType.CREATE_ENTRY
 

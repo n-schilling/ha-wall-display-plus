@@ -23,6 +23,7 @@ from custom_components.wall_display_plus.api import (
     DeviceInfo,
     MediaItem,
     PlaybackResult,
+    WakeSensor,
     WallDisplayAuthError,
     WallDisplayError,
     WallDisplayUnsupportedError,
@@ -62,8 +63,8 @@ class FakeDisplay:
         self.cpu_calls = 0
         self.temperature_reads = 0
         self.deleted: list[int] = []
-        # A Wall Display (SAWD-0A1XX10EU1) has no motion sensor
-        self.has_motion = True
+        # Motion: Wall Display XL; proximity: X2i; none: Wall Display
+        self.wake_sensor: WakeSensor | None = WakeSensor.MOTION
         self.motion_reads = 0
         self.wake_screen = True
         self.motion_writes = 0
@@ -213,17 +214,20 @@ class FakeDisplay:
         self._check_auth()
         self.app_restarts += 1
 
-    async def get_motion_config(self) -> dict[str, Any]:
+    async def get_wake_config(self, sensor: WakeSensor) -> dict[str, Any]:
         self._check_auth()
         self.motion_reads += 1
-        if not self.has_motion:
+        if sensor is not self.wake_sensor:
             raise WallDisplayUnsupportedError(
-                "Motion.GetConfig: {'code': -114, 'message': 'No such component'}"
+                f"{sensor}.GetConfig: {{'code': -114, 'message': 'No such component'}}"
             )
+        if sensor is WakeSensor.PROXIMITY:
+            return {"id": 0, "wake_screen": self.wake_screen}
         return {"enable": True, "wake_screen": self.wake_screen}
 
-    async def set_wake_screen(self, enabled: bool) -> None:
+    async def set_wake_screen(self, sensor: WakeSensor, enabled: bool) -> None:
         self._check_auth()
+        assert sensor is self.wake_sensor
         self.wake_screen = enabled
         self.motion_writes += 1
 

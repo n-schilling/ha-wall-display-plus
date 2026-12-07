@@ -17,6 +17,7 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
+from custom_components.wall_display_plus.api import WakeSensor
 from custom_components.wall_display_plus.diagnostics import async_get_config_entry_diagnostics
 
 from .conftest import MAC, FakeDisplay, own_file
@@ -83,7 +84,7 @@ async def test_display_without_motion_sensor(
     """A Wall Display has no motion sensor: no switch for it, and it is asked once."""
     display.app = "WallDisplay"
     display.model = "SAWD-0A1XX10EU1"
-    display.has_motion = False
+    display.wake_sensor = None
     config_entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
@@ -100,11 +101,12 @@ async def test_display_without_motion_sensor(
     assert coordinator.data.wake_screen is None
     await coordinator.async_refresh()
     assert coordinator.last_update_success
-    assert display.motion_reads == 1
+    assert display.motion_reads == 2  # motion, then proximity, both only once
 
     diagnostics = await async_get_config_entry_diagnostics(hass, config_entry)
     assert diagnostics["device"]["model"] == "SAWD-0A1XX10EU1"
-    assert coordinator.has_motion is False
+    assert coordinator.wake_sensor is None
+    assert coordinator.wake_sensor_known
 
 
 async def test_motion_sensor_is_decided_once(
@@ -112,12 +114,45 @@ async def test_motion_sensor_is_decided_once(
 ) -> None:
     """A display with a motion sensor keeps its switch if it later denies having one."""
     coordinator = setup_entry.runtime_data.coordinator
-    assert coordinator.has_motion is True
-    display.has_motion = False
+    assert coordinator.wake_sensor is WakeSensor.MOTION
+    display.wake_sensor = None
     await coordinator.async_refresh()
-    assert coordinator.has_motion is True
+    assert coordinator.wake_sensor is WakeSensor.MOTION
     assert coordinator.data.wake_screen is True  # the failed poll keeps the last values
     assert hass.states.get(_entity_id(hass, SWITCH_DOMAIN, "motion_wakes_screen")).state == STATE_ON
+
+
+async def test_proximity_sensor_switch(
+    hass: HomeAssistant, display: FakeDisplay, config_entry: MockConfigEntry
+) -> None:
+    """An X2i wakes its screen by proximity: its own switch, written to that sensor."""
+    display.model = "SAWD-5A1XX10EU0"
+    display.wake_sensor = WakeSensor.PROXIMITY
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    registry = er.async_get(hass)
+    unique_ids = {
+        entry.unique_id
+        for entry in er.async_entries_for_config_entry(registry, config_entry.entry_id)
+    }
+    assert f"{MAC}_motion_wakes_screen" not in unique_ids
+    entity_id = _entity_id(hass, SWITCH_DOMAIN, "proximity_wakes_screen")
+    assert hass.states.get(entity_id).state == STATE_ON
+
+    await hass.services.async_call(
+        SWITCH_DOMAIN, SERVICE_TURN_OFF, {ATTR_ENTITY_ID: entity_id}, blocking=True
+    )
+    assert display.wake_screen is False
+    assert display.motion_writes == 1
+    assert hass.states.get(entity_id).state == STATE_OFF
+
+    coordinator = config_entry.runtime_data.coordinator
+    reads = display.motion_reads
+    await coordinator.async_refresh()
+    assert display.motion_reads == reads + 1  # the known sensor only
+    assert coordinator.data.wake_screen is False
 
 
 async def test_switch_writes_only_on_change(

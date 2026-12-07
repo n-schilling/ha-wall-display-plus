@@ -1,4 +1,4 @@
-"""Switches: motion wakes the screen, and the on/off screen settings."""
+"""Switches: motion or proximity wakes the screen, and the on/off screen settings."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .api import WallDisplayError
+from .api import WakeSensor, WallDisplayError
 from .coordinator import WallDisplayConfigEntry, ui_value
 from .entity import WallDisplayEntity
 
@@ -40,15 +40,22 @@ async def async_setup_entry(
     entities: list[SwitchEntity] = [
         ScreenSwitch(entry, description) for description in SCREEN_SWITCHES
     ]
-    if entry.runtime_data.coordinator.has_motion:
-        entities.append(MotionWakesScreenSwitch(entry))
+    if (sensor := entry.runtime_data.coordinator.wake_sensor) is not None:
+        entities.append(WakesScreenSwitch(entry, sensor))
     async_add_entities(entities)
 
 
-class MotionWakesScreenSwitch(WallDisplayEntity, SwitchEntity):
-    """Whether motion in front of the display wakes the screen.
+# The switch is named after what the sensor reacts to
+WAKE_SWITCH_KEYS = {
+    WakeSensor.MOTION: "motion_wakes_screen",
+    WakeSensor.PROXIMITY: "proximity_wakes_screen",
+}
 
-    Only for a display with a motion sensor. Touch always wakes it. The value
+
+class WakesScreenSwitch(WallDisplayEntity, SwitchEntity):
+    """Whether motion or someone coming close to the display wakes the screen.
+
+    Only for a display with such a sensor. Touch always wakes it. The value
     is written only when it really changes: every write makes the official
     integration for the display reload, and its entities are unavailable for
     a moment.
@@ -56,17 +63,18 @@ class MotionWakesScreenSwitch(WallDisplayEntity, SwitchEntity):
 
     _attr_entity_category = EntityCategory.CONFIG
 
-    def __init__(self, entry: WallDisplayConfigEntry) -> None:
+    def __init__(self, entry: WallDisplayConfigEntry, sensor: WakeSensor) -> None:
         """Initialize the switch."""
-        super().__init__(entry, "motion_wakes_screen")
+        super().__init__(entry, WAKE_SWITCH_KEYS[sensor])
+        self._sensor = sensor
 
     @property
     def is_on(self) -> bool | None:
-        """Return whether motion wakes the screen."""
+        """Return whether the sensor wakes the screen."""
         return self.coordinator.data.wake_screen
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        """Let motion wake the screen."""
+        """Let the sensor wake the screen."""
         await self._async_set(True)
 
     async def async_turn_off(self, **kwargs: Any) -> None:
@@ -76,9 +84,9 @@ class MotionWakesScreenSwitch(WallDisplayEntity, SwitchEntity):
     async def _async_set(self, enabled: bool) -> None:
         client = self._entry.runtime_data.client
         try:
-            current = (await client.get_motion_config()).get("wake_screen")
+            current = (await client.get_wake_config(self._sensor)).get("wake_screen")
             if current != enabled:
-                await client.set_wake_screen(enabled)
+                await client.set_wake_screen(self._sensor, enabled)
         except WallDisplayError as err:
             raise self.write_error(err, "set_failed") from err
         self.coordinator.async_set_updated_data(replace(self.coordinator.data, wake_screen=enabled))

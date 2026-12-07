@@ -2,7 +2,7 @@
 
 [![Marketplace: default](https://img.shields.io/badge/Marketplace-default-41BDF5.svg)](#installation)
 
-A Home Assistant integration that turns the built-in speaker of a Shelly Wall Display XL, Wall Display or Wall Display X2i (experimental) into a media player: `tts.speak`, announcements and audio files play on the display. It also adds the display's screen settings (motion wakes the screen, dimming, screen off, screen saver), a button that restarts the display app and diagnostic sensors. It complements the official integration for the display, it does not replace it: that integration's media player only plays files already in the display's media library, so `tts.speak` and audio URLs fail there with "Unsupported media ID". This project is not affiliated with or endorsed by Shelly.
+A Home Assistant integration that turns the built-in speaker of a Shelly Wall Display XL, Wall Display or Wall Display X2i into a media player: `tts.speak`, announcements and audio files play on the display. It also adds the display's screen settings (motion or proximity wakes the screen, dimming, screen off, screen saver), a button that restarts the display app and diagnostic sensors. It complements the official integration for the display, it does not replace it: that integration's media player only plays files already in the display's media library, so `tts.speak` and audio URLs fail there with "Unsupported media ID". This project is not affiliated with or endorsed by Shelly.
 
 What it is for, for example:
 
@@ -154,14 +154,14 @@ To keep the host from long work by mistake, texts are limited to 500 characters 
 |---|---|
 | Wall Display XL (SAWD-3A1XE10EU2), firmware 2.8.2, 2.8.4 and 2.8.5 | Supported and tested in daily use |
 | Wall Display (SAWD-0A1XX10EU1), firmware 2.8.5 | Supported. Tested: setup values, an announcement clip, the password. Not yet in daily use. It has no motion sensor, so the switch "Motion wakes screen" is missing. |
-| Wall Display X2i (SAWD-5A1XX10EU0), firmware 2.8.5 | **Experimental.** Tested by a user: the test announcement, the password, the screen settings and restarting the display app. Not yet tested: text to speech from an automation and audio URLs. The CPU temperature stays unknown for now. It wakes the screen by a proximity sensor that cannot be set, so the switch "Motion wakes screen" is missing. See [Testing a new model](#testing-a-new-model). |
+| Wall Display X2i (SAWD-5A1XX10EU0), firmware 2.8.5 or later | Supported. Tested: setup values, `tts.speak`, an audio URL, the test announcement, the password, the screen settings, restarting the display app and the CPU temperature. It wakes the screen by a proximity sensor instead of a motion sensor, so it has the switch "Proximity wakes screen". Not yet in daily use. |
 | Other wall displays | Not offered and refused during setup |
 
-The firmware offers the same media interface on every wall display but does not report whether a speaker is built in, so the integration recognizes the supported displays by their model. Whether a display has a motion sensor is asked from the display. If you have another model with a speaker that should be supported, please open an [issue](https://github.com/n-schilling/ha-wall-display-plus/issues) with its model name.
+The firmware offers the same media interface on every wall display but does not report whether a speaker is built in, so the integration recognizes the supported displays by their model. Whether a display has a motion or proximity sensor is asked from the display. If you have another model with a speaker that should be supported, please open an [issue](https://github.com/n-schilling/ha-wall-display-plus/issues) with its model name.
 
 #### Testing a new model
 
-Two things show whether an experimental model works. The diagnostics tell what the display offers: model, firmware, the motion sensor and its settings, the screen settings this integration uses and every temperature the display reports, with the one read as CPU temperature. The debug log shows how the display answers while it is used: uploads, playing a clip, restarting the app and every error code. Neither contains a password, an address, the lock settings or what was played.
+Two things show whether a new model works. The diagnostics tell what the display offers: model, firmware, the motion or proximity sensor and its settings, the screen settings this integration uses and every temperature the display reports, with the one read as CPU temperature. The debug log shows how the display answers while it is used: uploads, playing a clip, restarting the app and every error code. Neither contains a password, an address, the lock settings or what was played.
 
 1. Turn on debug logging: **Settings → Devices & services → Wall Display Plus → Enable debug logging**.
 2. Reload the entry (**⋮ → Reload**), then press **Test announcement volume** and, if you like, **Restart display app** and change a screen setting.
@@ -312,7 +312,7 @@ With several displays, a display at 0 % is left out and the others play.
 | Problem | What to do |
 |---|---|
 | Nothing to hear | Press **Test announcement volume**. If it is too quiet, raise **Announcement volume** (at 0 % nothing plays; check a night-mode automation); also check that no Bluetooth speaker is connected to the display instead. |
-| "This device is not a supported wall display" | Only the Wall Display XL (SAWD-3A1XE10EU2), the Wall Display (SAWD-0A1XX10EU1) and the Wall Display X2i (SAWD-5A1XX10EU0, experimental) are supported; see [Supported devices](#supported-devices). |
+| "This device is not a supported wall display" | Only the Wall Display XL (SAWD-3A1XE10EU2), the Wall Display (SAWD-0A1XX10EU1) and the Wall Display X2i (SAWD-5A1XX10EU0) are supported; see [Supported devices](#supported-devices). |
 | "Reconfigure" on a speaker group | A group has no connection settings; change its speakers with **Configure**. |
 | Repair issue "the firmware does not support the speaker" | The firmware changed the interface. [Open an issue](https://github.com/n-schilling/ha-wall-display-plus/issues/new/choose) with model and firmware. The issue disappears once a clip plays again. |
 | Entities unavailable | The display is off or has a new address. Without a password, discovery picks up the new address; with a password, use **Reconfigure**. |
@@ -336,6 +336,7 @@ In Home Assistant a device belongs to a single integration, so the entities get 
 | Speaker (`media_player`) | Plays text to speech, media sources and audio URLs as announcements. Supports `tts.speak`, `media_player.play_media` (with `announce`), stop and media browsing (audio only). |
 | Speaker group (`media_player`, experimental) | Plays on all its member speakers at the same time; see [Several displays](#several-displays-experimental). Attribute `entity_id` lists the members. |
 | Motion wakes screen (`switch`, configuration) | Whether motion in front of the display wakes the screen. Touch always does. Only on a display with a motion sensor (Wall Display XL). |
+| Proximity wakes screen (`switch`, configuration) | Whether someone coming close to the display wakes the screen. Touch always does. Only on a display with a proximity sensor (Wall Display X2i). |
 | Dim screen when idle, Turn screen off when idle, Screen saver (`switch`, configuration) | The display's own screen settings. |
 | Announcement volume (`number`, configuration) | Volume of announcements that bring no volume of their own, 70 % by default, in steps of 10 %. Applies to `tts.speak` as well. The display goes back to its previous volume after each announcement, so music keeps its own volume. Can be changed from automations, for example quieter at night; see [Night mode](#night-mode). At 0 % such announcements are skipped: no text to speech, no upload, and the next announcement does not wait. |
 | Dim after, Screen off after, Screen saver after (`number`, configuration) | Timeouts 10–3600 s. |

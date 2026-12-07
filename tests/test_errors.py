@@ -496,7 +496,7 @@ async def test_switch_error(
     hass: HomeAssistant, display: FakeDisplay, setup_entry: MockConfigEntry
 ) -> None:
     """A failing write is reported."""
-    _fail(display, "get_motion_config", WallDisplayError("down"))
+    _fail(display, "get_wake_config", WallDisplayError("down"))
     with pytest.raises(HomeAssistantError, match="could not be changed"):
         await hass.services.async_call(
             SWITCH_DOMAIN,

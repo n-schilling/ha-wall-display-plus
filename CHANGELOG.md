@@ -4,6 +4,15 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Added
+
+- Wall Display X2i: the switch "Proximity wakes screen". The X2i wakes its screen by a proximity sensor instead of a motion sensor; which one a display has is asked from it.
+
+### Changed
+
+- The Wall Display X2i is supported, no longer experimental: tested on firmware 2.8.5 with text to speech, an audio URL, the screen settings and the CPU temperature. Firmware 2.8.5 or later is recommended.
+- Diagnostics name the sensor that wakes the screen (`wake_sensor`) and show its settings.
+
 ## [0.5.0] - 2026-12-02
 
 ### Removed

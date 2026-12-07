@@ -18,6 +18,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 
 from .api import (
     DeviceInfo,
+    WakeSensor,
     WallDisplayAuthError,
     WallDisplayClient,
     WallDisplayError,
@@ -142,10 +143,11 @@ class WallDisplayCoordinator(DataUpdateCoordinator[DisplayState]):
         )
         self.client = client
         self.speaker = speaker
-        # Whether the display has a motion sensor (the Wall Display XL has one,
-        # the Wall Display has none). The first poll finds out, later polls
-        # never change it: None until then
-        self.has_motion: bool | None = None
+        # The sensor that wakes the screen: motion (Wall Display XL), proximity
+        # (Wall Display X2i) or none (Wall Display). The first poll finds out,
+        # later polls never change it.
+        self.wake_sensor: WakeSensor | None = None
+        self.wake_sensor_known = False
         self._failures = 0
         # Screen settings are written as whole sections: one write at a time
         self._ui_lock = asyncio.Lock()
@@ -208,7 +210,7 @@ class WallDisplayCoordinator(DataUpdateCoordinator[DisplayState]):
         try:
             device = await self.client.get_device_info()
             check_device(self.config_entry, device)
-            motion = await self._async_motion_config()
+            wake_config = await self._async_wake_config()
             media = await self.client.get_media_status()
             ui_config = await self.client.get_ui_config()
             ours = [i for i in await self.client.list_media() if owns(i.filename, self.speaker.tag)]
@@ -217,7 +219,7 @@ class WallDisplayCoordinator(DataUpdateCoordinator[DisplayState]):
             raise ConfigEntryAuthFailed(
                 translation_domain=DOMAIN, translation_key="invalid_auth"
             ) from err
-        wake = motion.get("wake_screen")
+        wake = wake_config.get("wake_screen")
         return DisplayState(
             wake_screen=wake if isinstance(wake, bool) else None,
             media_status=media,
@@ -228,25 +230,28 @@ class WallDisplayCoordinator(DataUpdateCoordinator[DisplayState]):
             cache_bytes=sum(i.size for i in ours),
         )
 
-    async def _async_motion_config(self) -> dict[str, Any]:
-        """Read the motion sensor's configuration; a display without one is asked once.
+    async def _async_wake_config(self) -> dict[str, Any]:
+        """Read the configuration of the sensor that wakes the screen.
 
-        Only the first poll decides whether there is a sensor. If a display
-        that has one later answers that it has none, the poll fails like any
-        other and the switch keeps its value.
+        Only the first poll decides which sensor there is, by asking for each
+        in turn. If the display later answers that it has none, the poll fails
+        like any other and the switch keeps its value.
         """
-        if self.has_motion is False:
+        if self.wake_sensor is not None:
+            return await self.client.get_wake_config(self.wake_sensor)
+        if self.wake_sensor_known:
             return {}
-        try:
-            config = await self.client.get_motion_config()
-        except WallDisplayUnsupportedError:
-            if self.has_motion:
-                raise
-            _LOGGER.debug("The display has no motion sensor")
-            self.has_motion = False
-            return {}
-        self.has_motion = True
-        return config
+        for sensor in WakeSensor:
+            try:
+                config = await self.client.get_wake_config(sensor)
+            except WallDisplayUnsupportedError:
+                continue
+            self.wake_sensor = sensor
+            self.wake_sensor_known = True
+            return config
+        _LOGGER.debug("The display has no sensor that wakes the screen")
+        self.wake_sensor_known = True
+        return {}
 
     async def _async_cpu_temperature(self) -> float | None:
         """Read the CPU temperature, only for an enabled sensor; failing is no error.

@@ -17,7 +17,7 @@ from homeassistant.const import CONF_HOST, CONF_PASSWORD
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
-from .api import WallDisplayClient, WallDisplayError, cpu_temperature_key
+from .api import WakeSensor, WallDisplayClient, WallDisplayError, cpu_temperature_key
 from .const import CONF_MEMBERS
 from .coordinator import WallDisplayConfigEntry, is_group
 from .speaker import owns, parse_timestamp
@@ -54,7 +54,7 @@ async def async_get_config_entry_diagnostics(
     if data is not None:
         playback = data.media_status.get("playback") or {}
         state = {
-            "has_motion": runtime.coordinator.has_motion,
+            "wake_sensor": runtime.coordinator.wake_sensor,
             "wake_screen": data.wake_screen,
             "playback": {k: playback[k] for k in PLAYBACK_FIELDS if k in playback},
             "item_counts": data.media_status.get("item_counts"),
@@ -78,11 +78,11 @@ async def async_get_config_entry_diagnostics(
             "oldest_days": ages[-1] if ages else None,
         },
         "clips_on_display": clips,
-        "capabilities": await _capabilities(runtime.client, runtime.coordinator.has_motion),
+        "capabilities": await _capabilities(runtime.client, runtime.coordinator.wake_sensor),
     }
 
 
-async def _capabilities(client: WallDisplayClient, has_motion: bool | None) -> dict[str, Any]:
+async def _capabilities(client: WallDisplayClient, sensor: WakeSensor | None) -> dict[str, Any]:
     """Ask the display what it offers, for models nobody of the project owns."""
     result: dict[str, Any] = {}
     try:
@@ -92,9 +92,9 @@ async def _capabilities(client: WallDisplayClient, has_motion: bool | None) -> d
     else:
         result["temperatures"] = temperatures
         result["cpu_temperature_key"] = cpu_temperature_key(temperatures)
-    if has_motion:
+    if sensor is not None:
         try:
-            result["motion"] = await client.get_motion_config()
+            result["wake_sensor"] = await client.get_wake_config(sensor)
         except WallDisplayError as err:
-            result["motion"] = f"unavailable: {type(err).__name__}"
+            result["wake_sensor"] = f"unavailable: {type(err).__name__}"
     return result

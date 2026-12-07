@@ -17,6 +17,7 @@ import asyncio
 import base64
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from enum import StrEnum
 import hashlib
 import json
 import logging
@@ -44,6 +45,19 @@ RETRY_PAUSE = 1.0
 # Display) with -114 "No such component"; 404 is the code of the general Gen2
 # RPC protocol.
 METHOD_NOT_FOUND = (-114, 404)
+
+
+class WakeSensor(StrEnum):
+    """A sensor that can wake the screen, by the name of its RPC component.
+
+    Both have the setting ``wake_screen`` at id 0; a display has at most one.
+    """
+
+    # Radar motion sensor of the Wall Display XL
+    MOTION = "Motion"
+    # Proximity sensor of the Wall Display X2i
+    PROXIMITY = "Occupancy"
+
 
 # Where Sys.GetInternalTemperatures reports the CPU: Wall Display XL, Wall Display
 CPU_TEMPERATURE_KEYS = ("thermal-cpufreq-0", "cpu-sysrst")
@@ -356,21 +370,21 @@ class WallDisplayClient:
         result = await self.rpc("Sys.RestartApplication")
         _LOGGER.debug("Display app restarts after %s s", result.get("restarting_after"))
 
-    async def get_motion_config(self) -> dict[str, Any]:
-        """Return the motion sensor configuration.
+    async def get_wake_config(self, sensor: WakeSensor) -> dict[str, Any]:
+        """Return the configuration of the sensor that wakes the screen.
 
-        A display without a motion sensor raises WallDisplayUnsupportedError.
+        A display without that sensor raises WallDisplayUnsupportedError.
         """
-        return await self.rpc("Motion.GetConfig", {"id": 0})
+        return await self.rpc(f"{sensor}.GetConfig", {"id": 0})
 
-    async def set_wake_screen(self, enabled: bool) -> None:
-        """Set whether motion wakes the screen.
+    async def set_wake_screen(self, sensor: WakeSensor, enabled: bool) -> None:
+        """Set whether the sensor wakes the screen.
 
         Every SetConfig raises the device's configuration revision, which makes
         the official integration for this device reload its entry. Callers only
         call this when the value really changes.
         """
-        await self.rpc("Motion.SetConfig", {"id": 0, "config": {"wake_screen": enabled}})
+        await self.rpc(f"{sensor}.SetConfig", {"id": 0, "config": {"wake_screen": enabled}})
 
 
 async def _retrying[T](request: Callable[[], Awaitable[T]], attempts: int) -> T:

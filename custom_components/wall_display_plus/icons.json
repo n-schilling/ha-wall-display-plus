@@ -7,6 +7,12 @@
           "off": "mdi:motion-sensor-off"
         }
       },
+      "proximity_wakes_screen": {
+        "default": "mdi:account-arrow-left",
+        "state": {
+          "off": "mdi:account-cancel"
+        }
+      },
       "dim_screen": {
         "default": "mdi:brightness-5"
       },

@@ -16,6 +16,7 @@ from aiohttp.test_utils import TestServer
 import pytest
 
 from custom_components.wall_display_plus.api import (
+    WakeSensor,
     WallDisplayAuthError,
     WallDisplayClient,
     WallDisplayError,
@@ -326,14 +327,19 @@ async def test_media_methods(server, session) -> None:
     assert (await client.play_alert(3)).duration == pytest.approx(2.361)
     await client.delete_media(3)
     await client.stop()
-    assert await client.get_motion_config() == {"wake_screen": True}
+    assert await client.get_wake_config(WakeSensor.MOTION) == {"wake_screen": True}
     assert await client.get_media_status() == {"playback": {"enable": False}}
-    await client.set_wake_screen(False)
+    await client.set_wake_screen(WakeSensor.MOTION, False)
 
     methods = [(c["method"], c["params"]) for c in twin.calls]
     assert ("Media.Delete", {"id": 3}) in methods
     assert ("Motion.GetConfig", {"id": 0}) in methods
     assert ("Motion.SetConfig", {"id": 0, "config": {"wake_screen": False}}) in methods
+    twin.answers["Occupancy.GetConfig"] = {"result": {"id": 0, "wake_screen": True}}
+    assert await client.get_wake_config(WakeSensor.PROXIMITY) == {"id": 0, "wake_screen": True}
+    await client.set_wake_screen(WakeSensor.PROXIMITY, True)
+    methods = [(c["method"], c["params"]) for c in twin.calls]
+    assert ("Occupancy.SetConfig", {"id": 0, "config": {"wake_screen": True}}) in methods
     assert ("Media.MediaPlayer.Stop", {}) in methods
 
 

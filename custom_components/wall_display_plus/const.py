@@ -33,11 +33,11 @@ MAX_MAX_TEXT_LENGTH: Final = 5000
 DEFAULT_ANNOUNCEMENT_VOLUME: Final = 7
 
 # Only these models are offered and set up: the Wall Display XL, the Wall
-# Display and the Wall Display X2i (experimental, not tested by the project),
-# all with a speaker. The firmware does not report whether a display has one,
-# so the list is explicit; other models are added once someone confirms they
-# work. What else a model has (the motion sensor of the XL) is asked from the
-# display, not listed here.
+# Display and the Wall Display X2i, all with a speaker. The firmware does not
+# report whether a display has one, so the list is explicit; other models are
+# added once someone confirms they work. What else a model has (the motion
+# sensor of the XL, the proximity sensor of the X2i) is asked from the display,
+# not listed here.
 SUPPORTED_MODELS: Final = frozenset({"SAWD-3A1XE10EU2", "SAWD-0A1XX10EU1", "SAWD-5A1XX10EU0"})
 
 # An upload must leave at least this much storage free on the display.

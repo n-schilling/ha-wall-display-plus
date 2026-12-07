@@ -284,7 +284,7 @@ async def test_announcement_volume_never_becomes_the_music_volume(
     ("domain", "service", "key", "data", "method"),
     [
         (SWITCH_DOMAIN, SERVICE_TURN_ON, "dim_screen", {}, "set_ui_config"),
-        (SWITCH_DOMAIN, SERVICE_TURN_ON, "motion_wakes_screen", {}, "get_motion_config"),
+        (SWITCH_DOMAIN, SERVICE_TURN_ON, "motion_wakes_screen", {}, "get_wake_config"),
         (NUMBER_DOMAIN, SERVICE_SET_VALUE, "dim_after", {ATTR_VALUE: 45}, "set_ui_config"),
         (BUTTON_DOMAIN, SERVICE_PRESS, "clear_cache", {}, "list_media"),
         (BUTTON_DOMAIN, SERVICE_PRESS, "restart_app", {}, "restart_app"),
