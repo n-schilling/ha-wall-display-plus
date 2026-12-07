@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from dataclasses import replace
 from datetime import timedelta
 from types import SimpleNamespace
 from typing import Any
@@ -23,6 +24,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
+from custom_components.wall_display_plus import sensor as sensor_module
 from custom_components.wall_display_plus.api import (
     WallDisplayAuthError,
     WallDisplayUnsupportedError,
@@ -216,3 +218,67 @@ async def test_changed_file_behind_the_same_url_is_uploaded_anew(
     await play(b"ID3-second-message")
     assert len(display.uploads) == 2
     assert len(display.played) == 3
+
+
+async def test_cpu_temperature_on_a_new_entry(
+    hass: HomeAssistant,
+    display: FakeDisplay,
+    config_entry: MockConfigEntry,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A sensor that comes enabled shows its value at once, not one poll later.
+
+    Home Assistant creates the entities after the first poll, so that poll
+    cannot know yet that the sensor is enabled; this happens when a display
+    is added again and the sensor was enabled before.
+    """
+    monkeypatch.setattr(
+        sensor_module,
+        "CPU_TEMPERATURE",
+        replace(sensor_module.CPU_TEMPERATURE, entity_registry_enabled_default=True),
+    )
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert float(hass.states.get(_eid(hass, "sensor", "cpu_temperature")).state) == 44.4
+    assert display.cpu_calls == 1
+
+
+async def test_cpu_temperature_stops_when_disabled(
+    hass: HomeAssistant, display: FakeDisplay, setup_entry: MockConfigEntry
+) -> None:
+    """Disabling the sensor again stops the requests."""
+    registry = er.async_get(hass)
+    entity_id = _eid(hass, "sensor", "cpu_temperature")
+    registry.async_update_entity(entity_id, disabled_by=None)
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=31))
+    await hass.async_block_till_done()
+    coordinator = setup_entry.runtime_data.coordinator
+    assert coordinator.read_cpu_temperature
+
+    registry.async_update_entity(entity_id, disabled_by=er.RegistryEntryDisabler.USER)
+    await hass.async_block_till_done()
+    assert not coordinator.read_cpu_temperature
+    calls = display.cpu_calls
+    await coordinator.async_refresh()
+    assert display.cpu_calls == calls
+
+
+async def test_cpu_temperature_start_reads_only_a_missing_value(
+    hass: HomeAssistant, display: FakeDisplay, setup_entry: MockConfigEntry
+) -> None:
+    """A value already there is not read again; a rejected password is left to the poll."""
+    coordinator = setup_entry.runtime_data.coordinator
+    coordinator.async_set_updated_data(replace(coordinator.data, cpu_temperature=40.0))
+    await coordinator.async_start_cpu_temperature()
+    assert display.cpu_calls == 0
+
+    async def denied() -> float | None:
+        raise WallDisplayAuthError("The display rejected the password")
+
+    display.get_cpu_temperature = denied  # type: ignore[method-assign]
+    coordinator.async_set_updated_data(replace(coordinator.data, cpu_temperature=None))
+    await coordinator.async_start_cpu_temperature()
+    assert coordinator.data.cpu_temperature is None
+    assert coordinator.last_update_success

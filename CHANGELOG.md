@@ -4,6 +4,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Fixed
+
+- CPU temperature: a sensor that is enabled when the display is set up (for example a display added again) showed "unknown" until the next poll, up to 10 minutes. It now shows its value at once.
+
 ## [0.6.0] - 2026-12-07
 
 ### Added

@@ -12,7 +12,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_PASSWORD
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
-from homeassistant.helpers import device_registry as dr, entity_registry as er, issue_registry as ir
+from homeassistant.helpers import device_registry as dr, issue_registry as ir
 from homeassistant.helpers.debounce import Debouncer
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
@@ -147,6 +147,8 @@ class WallDisplayCoordinator(DataUpdateCoordinator[DisplayState]):
         # (Wall Display X2i) or none (Wall Display). The first poll finds out,
         # later polls never change it.
         self.wake_sensor: WakeSensor | None = None
+        # Set while the CPU temperature sensor is enabled (it is not by default)
+        self.read_cpu_temperature = False
         self._wake_sensor_asked = False
         self._failures = 0
         # Screen settings are written as whole sections: one write at a time
@@ -258,11 +260,7 @@ class WallDisplayCoordinator(DataUpdateCoordinator[DisplayState]):
         The sensor is disabled by default, and the method is missing on some
         firmware: neither may cost a request or make the display unavailable.
         """
-        registry = er.async_get(self.hass)
-        entity_id = registry.async_get_entity_id(
-            "sensor", DOMAIN, f"{self.config_entry.unique_id}_cpu_temperature"
-        )
-        if entity_id is None or (entry := registry.async_get(entity_id)) is None or entry.disabled:
+        if not self.read_cpu_temperature:
             return None
         try:
             return await self.client.get_cpu_temperature()
@@ -271,6 +269,24 @@ class WallDisplayCoordinator(DataUpdateCoordinator[DisplayState]):
         except WallDisplayError as err:
             _LOGGER.debug("CPU temperature not available: %s", err)
             return None
+
+    async def async_start_cpu_temperature(self) -> None:
+        """Read the CPU temperature from now on, the first time at once.
+
+        Called by the sensor when Home Assistant adds it, which it only does
+        for an enabled sensor. That happens after the first poll, so without
+        this read a new entry would show no value until the next poll.
+        """
+        self.read_cpu_temperature = True
+        if self.data is None or self.data.cpu_temperature is not None:
+            return
+        try:
+            value = await self._async_cpu_temperature()
+        except WallDisplayAuthError:
+            # The next poll reports it and starts re-authentication
+            return
+        if value is not None:
+            self.async_set_updated_data(replace(self.data, cpu_temperature=value))
 
     async def async_set_ui(self, path: tuple[str, ...], value: Any) -> None:
         """Set one screen setting (path of at least two keys), only if it changes.

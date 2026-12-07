@@ -64,15 +64,6 @@ SENSORS: tuple[WallDisplaySensorDescription, ...] = (
         value=lambda state, _: state.device.fs_free if state.device else None,
     ),
     WallDisplaySensorDescription(
-        key="cpu_temperature",
-        device_class=SensorDeviceClass.TEMPERATURE,
-        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
-        suggested_display_precision=0,
-        state_class=SensorStateClass.MEASUREMENT,
-        entity_registry_enabled_default=False,
-        value=lambda state, _: state.cpu_temperature,
-    ),
-    WallDisplaySensorDescription(
         key="cache_clips",
         state_class=SensorStateClass.MEASUREMENT,
         value=lambda state, _: state.cache_clips,
@@ -108,6 +99,18 @@ SENSORS: tuple[WallDisplaySensorDescription, ...] = (
 )
 
 
+# Read only while enabled; see CpuTemperatureSensor
+CPU_TEMPERATURE = WallDisplaySensorDescription(
+    key="cpu_temperature",
+    device_class=SensorDeviceClass.TEMPERATURE,
+    native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+    suggested_display_precision=0,
+    state_class=SensorStateClass.MEASUREMENT,
+    entity_registry_enabled_default=False,
+    value=lambda state, _: state.cpu_temperature,
+)
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: WallDisplayConfigEntry,
@@ -116,7 +119,7 @@ async def async_setup_entry(
     """Set up the sensors."""
     async_add_entities(
         [WallDisplaySensor(entry, description) for description in SENSORS]
-        + [AppStartedSensor(entry)]
+        + [CpuTemperatureSensor(entry, CPU_TEMPERATURE), AppStartedSensor(entry)]
     )
 
 
@@ -147,6 +150,25 @@ class WallDisplaySensor(WallDisplayEntity, SensorEntity):
         if self.entity_description.attributes is None:
             return None
         return self.entity_description.attributes(self._entry.runtime_data.speaker)
+
+
+class CpuTemperatureSensor(WallDisplaySensor):
+    """The CPU temperature, read from the display only while this sensor is enabled."""
+
+    async def async_added_to_hass(self) -> None:
+        """Start reading the temperature; stop again when the sensor goes."""
+        await super().async_added_to_hass()
+        coordinator = self.coordinator
+        self._entry.async_create_background_task(
+            self.hass,
+            coordinator.async_start_cpu_temperature(),
+            "wall_display_plus CPU temperature",
+        )
+
+        def stop() -> None:
+            coordinator.read_cpu_temperature = False
+
+        self.async_on_remove(stop)
 
 
 class AppStartedSensor(WallDisplayEntity, SensorEntity):
