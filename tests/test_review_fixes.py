@@ -255,11 +255,11 @@ async def test_cpu_temperature_stops_when_disabled(
     async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=31))
     await hass.async_block_till_done()
     coordinator = setup_entry.runtime_data.coordinator
-    assert coordinator.read_cpu_temperature
+    assert coordinator._read_cpu_temperature
 
     registry.async_update_entity(entity_id, disabled_by=er.RegistryEntryDisabler.USER)
     await hass.async_block_till_done()
-    assert not coordinator.read_cpu_temperature
+    assert not coordinator._read_cpu_temperature
     calls = display.cpu_calls
     await coordinator.async_refresh()
     assert display.cpu_calls == calls
@@ -282,3 +282,21 @@ async def test_cpu_temperature_start_reads_only_a_missing_value(
     await coordinator.async_start_cpu_temperature()
     assert coordinator.data.cpu_temperature is None
     assert coordinator.last_update_success
+
+
+async def test_cpu_temperature_on_a_restart(
+    hass: HomeAssistant, display: FakeDisplay, setup_entry: MockConfigEntry
+) -> None:
+    """An enabled sensor is read by the first poll after a restart, once."""
+    registry = er.async_get(hass)
+    entity_id = _eid(hass, "sensor", "cpu_temperature")
+    registry.async_update_entity(entity_id, disabled_by=None)
+    await hass.config_entries.async_reload(setup_entry.entry_id)
+    await hass.async_block_till_done()
+    calls = display.cpu_calls
+
+    await hass.config_entries.async_reload(setup_entry.entry_id)
+    await hass.async_block_till_done()
+    assert setup_entry.runtime_data.coordinator._read_cpu_temperature
+    assert float(hass.states.get(entity_id).state) == 44.4
+    assert display.cpu_calls == calls + 1

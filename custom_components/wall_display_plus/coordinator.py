@@ -12,7 +12,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_PASSWORD
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
-from homeassistant.helpers import device_registry as dr, issue_registry as ir
+from homeassistant.helpers import device_registry as dr, entity_registry as er, issue_registry as ir
 from homeassistant.helpers.debounce import Debouncer
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
@@ -157,8 +157,10 @@ class WallDisplayCoordinator(DataUpdateCoordinator[DisplayState]):
         # (Wall Display X2i) or none (Wall Display). The first poll finds out,
         # later polls never change it.
         self.wake_sensor: WakeSensor | None = None
-        # Set while the CPU temperature sensor is enabled (it is not by default)
-        self.read_cpu_temperature = False
+        # Set while the CPU temperature sensor is enabled (it is not by
+        # default). Known from the registry on a restart, so the first poll
+        # reads it; a new entry starts it when the sensor is added.
+        self._read_cpu_temperature = _cpu_sensor_enabled(hass, entry)
         self._wake_sensor_asked = False
         self._failures = 0
         # Screen settings are written as whole sections: one write at a time
@@ -273,7 +275,7 @@ class WallDisplayCoordinator(DataUpdateCoordinator[DisplayState]):
         The sensor is disabled by default, and the method is missing on some
         firmware: neither may cost a request or make the display unavailable.
         """
-        if not self.read_cpu_temperature:
+        if not self._read_cpu_temperature:
             return None
         try:
             return await self.client.get_cpu_temperature()
@@ -290,7 +292,7 @@ class WallDisplayCoordinator(DataUpdateCoordinator[DisplayState]):
         for an enabled sensor. That happens after the first poll, so without
         this read a new entry would show no value until the next poll.
         """
-        self.read_cpu_temperature = True
+        self._read_cpu_temperature = True
         if self.data is None or self.data.cpu_temperature is not None:
             return
         try:
@@ -300,6 +302,11 @@ class WallDisplayCoordinator(DataUpdateCoordinator[DisplayState]):
             return
         if value is not None:
             self.async_set_updated_data(replace(self.data, cpu_temperature=value))
+
+    @callback
+    def stop_cpu_temperature(self) -> None:
+        """Stop reading the CPU temperature (the sensor was disabled or removed)."""
+        self._read_cpu_temperature = False
 
     async def async_set_ui(self, path: tuple[str, ...], value: Any) -> None:
         """Set one screen setting (path of at least two keys), only if it changes.
@@ -327,17 +334,13 @@ class WallDisplayCoordinator(DataUpdateCoordinator[DisplayState]):
                 return
             await self.client.set_ui_config({path[0]: section})
             config[path[0]] = section
-            self._remember_timeouts(config)
             self.async_set_updated_data(_replace_ui(self.data, config))
 
     def _remember_timeouts(self, config: dict[str, Any]) -> None:
         """Keep the timeouts above 0, to turn a setting on with them later."""
         for path in TIMED_SCREEN_SETTINGS:
-            node: Any = config
-            for key in path:
-                node = node.get(key) if isinstance(node, dict) else None
-            timeout = node.get("timeout") if isinstance(node, dict) else None
-            if isinstance(timeout, int) and not isinstance(timeout, bool) and timeout > 0:
+            timeout = _lookup(config, (*path, "timeout"))
+            if type(timeout) is int and timeout > 0:
                 self._timeouts[path] = timeout
 
     async def async_request_cache_stats(self) -> None:
@@ -361,12 +364,25 @@ class WallDisplayCoordinator(DataUpdateCoordinator[DisplayState]):
 
 def ui_value(state: DisplayState, path: tuple[str, ...]) -> Any:
     """Return a value of the screen configuration, None if missing."""
-    node: Any = state.ui_config
+    return _lookup(state.ui_config, path)
+
+
+def _lookup(config: dict[str, Any], path: tuple[str, ...]) -> Any:
+    """Return the value at the path of nested sections, None if missing."""
+    node: Any = config
     for key in path:
         if not isinstance(node, dict) or key not in node:
             return None
         node = node[key]
     return node
+
+
+def _cpu_sensor_enabled(hass: HomeAssistant, entry: ConfigEntry[Any]) -> bool:
+    """Return whether the entry's CPU temperature sensor exists and is enabled."""
+    registry = er.async_get(hass)
+    entity_id = registry.async_get_entity_id("sensor", DOMAIN, f"{entry.unique_id}_cpu_temperature")
+    entity = registry.async_get(entity_id) if entity_id else None
+    return entity is not None and not entity.disabled
 
 
 def _replace_ui(state: DisplayState, config: dict[str, Any]) -> DisplayState:

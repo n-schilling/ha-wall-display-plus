@@ -158,17 +158,12 @@ class CpuTemperatureSensor(WallDisplaySensor):
     async def async_added_to_hass(self) -> None:
         """Start reading the temperature; stop again when the sensor goes."""
         await super().async_added_to_hass()
-        coordinator = self.coordinator
         self._entry.async_create_background_task(
             self.hass,
-            coordinator.async_start_cpu_temperature(),
+            self.coordinator.async_start_cpu_temperature(),
             "wall_display_plus CPU temperature",
         )
-
-        def stop() -> None:
-            coordinator.read_cpu_temperature = False
-
-        self.async_on_remove(stop)
+        self.async_on_remove(self.coordinator.stop_cpu_temperature)
 
 
 class AppStartedSensor(WallDisplayEntity, SensorEntity):

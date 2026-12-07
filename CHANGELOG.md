@@ -4,6 +4,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-07
+
 ### Changed
 
 - Setting "Dim after" or "Screen off after" also turns dimming or turning the screen off on.
