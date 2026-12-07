@@ -444,6 +444,70 @@ async def test_screen_numbers(
     assert display.ui_config["lock_type"] == "none"  # other sections untouched
 
 
+async def _set(hass: HomeAssistant, domain: str, key: str, value: Any) -> None:
+    entity_id = _eid(hass, domain, key)
+    if domain == NUMBER_DOMAIN:
+        data = {ATTR_ENTITY_ID: entity_id, ATTR_VALUE: value}
+        await hass.services.async_call(domain, SERVICE_SET_VALUE, data, blocking=True)
+    else:
+        service = SERVICE_TURN_ON if value else SERVICE_TURN_OFF
+        await hass.services.async_call(domain, service, {ATTR_ENTITY_ID: entity_id}, blocking=True)
+
+
+async def test_timed_setting_on_a_display_that_forgets_the_timeout(
+    hass: HomeAssistant, display: FakeDisplay, setup_entry: MockConfigEntry
+) -> None:
+    """An X2i sets the timeout to 0 while off; turning on brings the last one back."""
+    display.zeroes_disabled_timeouts = True
+    await _set(hass, SWITCH_DOMAIN, "turn_screen_off", False)
+    assert display.ui_config["brightness"]["auto_off"] == {
+        "enable": False,
+        "by_lux": False,
+        "timeout": 0,
+    }
+
+    await _set(hass, SWITCH_DOMAIN, "turn_screen_off", True)
+    assert display.ui_config["brightness"]["auto_off"]["enable"] is True
+    assert display.ui_config["brightness"]["auto_off"]["timeout"] == 60
+    assert hass.states.get(_eid(hass, SWITCH_DOMAIN, "turn_screen_off")).state == STATE_ON
+
+
+async def test_timed_setting_defaults(
+    hass: HomeAssistant, display: FakeDisplay, config_entry: MockConfigEntry
+) -> None:
+    """Without a known timeout the default is used; setting a timeout turns it on."""
+    display.zeroes_disabled_timeouts = True
+    display.ui_config["brightness"]["auto_dim"] = {"enable": False, "timeout": 0}
+    display.ui_config["brightness"]["auto_off"] = {"enable": False, "by_lux": False, "timeout": 0}
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    await _set(hass, SWITCH_DOMAIN, "dim_screen", True)
+    assert display.ui_config["brightness"]["auto_dim"] == {"enable": True, "timeout": 30}
+
+    await _set(hass, NUMBER_DOMAIN, "screen_off_after", 45)
+    assert display.ui_config["brightness"]["auto_off"] == {
+        "enable": True,
+        "by_lux": False,
+        "timeout": 45,
+    }
+    assert hass.states.get(_eid(hass, SWITCH_DOMAIN, "turn_screen_off")).state == STATE_ON
+    assert float(hass.states.get(_eid(hass, NUMBER_DOMAIN, "screen_off_after")).state) == 45
+
+
+async def test_setting_a_timeout_turns_the_setting_on(
+    hass: HomeAssistant, display: FakeDisplay, setup_entry: MockConfigEntry
+) -> None:
+    """On every display a timeout turns its setting on; the screen saver is left alone."""
+    await _set(hass, SWITCH_DOMAIN, "dim_screen", False)
+    await _set(hass, NUMBER_DOMAIN, "dim_after", 20)
+    assert display.ui_config["brightness"]["auto_dim"] == {"enable": True, "timeout": 20}
+
+    await _set(hass, NUMBER_DOMAIN, "screen_saver_after", 300)
+    assert display.ui_config["screen_saver"]["enable"] is False
+
+
 async def test_timeouts_are_limited(
     hass: HomeAssistant, display: FakeDisplay, setup_entry: MockConfigEntry
 ) -> None:

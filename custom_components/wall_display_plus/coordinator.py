@@ -36,6 +36,16 @@ from .speaker import Speaker, owns
 
 _LOGGER = logging.getLogger(__name__)
 
+# Screen settings that are on or off with a timeout, and the timeout used when
+# one is turned on and no other is known. The Wall Display X2i sets the
+# timeout to 0 while the setting is off and refuses to turn it on with 0, so
+# both are always written together: a timeout turns the setting on, and
+# turning it on brings the last known timeout.
+TIMED_SCREEN_SETTINGS: dict[tuple[str, ...], int] = {
+    ("brightness", "auto_dim"): 30,
+    ("brightness", "auto_off"): 60,
+}
+
 # Seconds to wait after a clip was uploaded or deleted before the cache
 # sensors are read again; several changes in a row cost one request.
 CACHE_STATS_COOLDOWN = 5.0
@@ -153,6 +163,8 @@ class WallDisplayCoordinator(DataUpdateCoordinator[DisplayState]):
         self._failures = 0
         # Screen settings are written as whole sections: one write at a time
         self._ui_lock = asyncio.Lock()
+        # Last timeout above 0 of each timed screen setting
+        self._timeouts = dict(TIMED_SCREEN_SETTINGS)
         self._cache_stats = Debouncer(
             hass,
             _LOGGER,
@@ -215,6 +227,7 @@ class WallDisplayCoordinator(DataUpdateCoordinator[DisplayState]):
             wake_config = await self._async_wake_config()
             media = await self.client.get_media_status()
             ui_config = await self.client.get_ui_config()
+            self._remember_timeouts(ui_config)
             ours = [i for i in await self.client.list_media() if owns(i.filename, self.speaker.tag)]
             cpu_temperature = await self._async_cpu_temperature()
         except WallDisplayAuthError as err:
@@ -293,20 +306,39 @@ class WallDisplayCoordinator(DataUpdateCoordinator[DisplayState]):
 
         Reads the current configuration first and sends the whole top-level
         section, as the display's web interface does. Every write makes the
-        official integration for the display reload for a moment.
+        official integration for the display reload for a moment. A timed
+        setting gets its switch and timeout together (TIMED_SCREEN_SETTINGS).
         """
         async with self._ui_lock:
             config = await self.client.get_ui_config()
+            self._remember_timeouts(config)
             section = copy.deepcopy(config.get(path[0]))
             node = section = section if isinstance(section, dict) else {}
             for key in path[1:-1]:
                 node = node.setdefault(key, {})
-            if node.get(path[-1]) == value:
-                return
+            before = dict(node)
             node[path[-1]] = value
+            if path[:-1] in TIMED_SCREEN_SETTINGS:
+                if path[-1] == "timeout":
+                    node["enable"] = True
+                elif path[-1] == "enable" and value and not node.get("timeout"):
+                    node["timeout"] = self._timeouts[path[:-1]]
+            if node == before:
+                return
             await self.client.set_ui_config({path[0]: section})
             config[path[0]] = section
+            self._remember_timeouts(config)
             self.async_set_updated_data(_replace_ui(self.data, config))
+
+    def _remember_timeouts(self, config: dict[str, Any]) -> None:
+        """Keep the timeouts above 0, to turn a setting on with them later."""
+        for path in TIMED_SCREEN_SETTINGS:
+            node: Any = config
+            for key in path:
+                node = node.get(key) if isinstance(node, dict) else None
+            timeout = node.get("timeout") if isinstance(node, dict) else None
+            if isinstance(timeout, int) and not isinstance(timeout, bool) and timeout > 0:
+                self._timeouts[path] = timeout
 
     async def async_request_cache_stats(self) -> None:
         """Read the cache sensors again soon, without a full poll."""

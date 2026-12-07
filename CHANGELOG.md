@@ -4,8 +4,13 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Changed
+
+- Setting "Dim after" or "Screen off after" also turns dimming or turning the screen off on.
+
 ### Fixed
 
+- Wall Display X2i: "Turn screen off when idle" and "Dim screen when idle" could not be turned on. The X2i sets their time to 0 while they are off and refuses to turn them on with 0. Now the setting and its time are written together; turning a setting on takes its last time, or 30 s for dimming and 60 s for turning off.
 - CPU temperature: a sensor that is enabled when the display is set up (for example a display added again) showed "unknown" until the next poll, up to 10 minutes. It now shows its value at once.
 
 ## [0.6.0] - 2026-12-07

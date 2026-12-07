@@ -65,6 +65,7 @@ class FakeDisplay:
         self.deleted: list[int] = []
         # Motion: Wall Display XL; proximity: X2i; none: Wall Display
         self.wake_sensor: WakeSensor | None = WakeSensor.MOTION
+        self.zeroes_disabled_timeouts = False
         self.motion_reads = 0
         self.wake_screen = True
         self.motion_writes = 0
@@ -199,6 +200,16 @@ class FakeDisplay:
         self._check_auth()
         self.ui_writes.append(copy.deepcopy(config))
         self.ui_config.update(copy.deepcopy(config))
+        if self.zeroes_disabled_timeouts:
+            # Wall Display X2i: a timed setting that is off has the timeout 0,
+            # and one turned on with 0 stays off
+            for node in self.ui_config.get("brightness", {}).values():
+                if (
+                    isinstance(node, dict)
+                    and "timeout" in node
+                    and not (node["enable"] and node["timeout"])
+                ):
+                    node["enable"], node["timeout"] = False, 0
 
     async def get_cpu_temperature(self) -> float | None:
         self._check_auth()
