@@ -78,12 +78,18 @@ jobs:
         id: venv
         with:
           path: .venv
-          key: venv-test-${{ runner.os }}-${{ runner.arch }}-${{ steps.python.outputs.python-version }}-${{ hashFiles('requirements_test.txt') }}
+          key: venv-test-${{ runner.os }}-${{ runner.arch }}-${{ steps.python.outputs.python-version }}-${{ hashFiles('requirements_test.txt', '.github/workflows/ci.yaml') }}
       - name: Install
         if: steps.venv.outputs.cache-hit != 'true'
         run: |
+          # Home Assistant's own pins (package_constraints.txt) of the release the
+          # harness belongs to: pytest-homeassistant leaves its dependencies'
+          # dependencies open (habluetooth>=4.0), so without them pip takes the
+          # newest release and tests a mix Home Assistant never ships
+          ha="$(sed -n 's/^pytest-homeassistant==//p' requirements_test.txt)"
           python -m venv .venv
-          .venv/bin/pip install -r requirements_test.txt
+          .venv/bin/pip install -r requirements_test.txt \
+            -c "https://raw.githubusercontent.com/home-assistant/core/${ha}/homeassistant/package_constraints.txt"
       - name: Use the virtual environment
         run: echo "${PWD}/.venv/bin" >> "${GITHUB_PATH}"
       - name: Strict typing
