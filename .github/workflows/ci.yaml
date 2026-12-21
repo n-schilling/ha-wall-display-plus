@@ -94,5 +94,5 @@ jobs:
       - name: Strict typing
         run: mypy custom_components
       - name: Test
-        # Silver of the quality scale asks for more than 95 %; this repo keeps 99 %
+        # The coverage reached, rounded down; raised with it, never lowered
         run: pytest -v --cov=custom_components.wall_display_plus --cov-report=term-missing --cov-fail-under=99
