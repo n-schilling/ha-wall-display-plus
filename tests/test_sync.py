@@ -1,4 +1,4 @@
-"""Several displays playing together, and speaker groups (experimental)."""
+"""Several displays playing together, and speaker groups."""
 
 from __future__ import annotations
 

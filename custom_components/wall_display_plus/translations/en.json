@@ -5,7 +5,7 @@
         "description": "Add another wall display, or group displays to play announcements on all of them at the same time.",
         "menu_options": {
           "display": "Wall display",
-          "group": "Speaker group (experimental)"
+          "group": "Speaker group"
         }
       },
       "display": {
@@ -20,7 +20,7 @@
         }
       },
       "group": {
-        "description": "A speaker group plays on all its members at the same time. Experimental: the timing depends on the network and the displays.",
+        "description": "A speaker group plays on all its members at the same time. How close together they start depends on the network and the displays.",
         "data": {
           "name": "Name",
           "members": "Speakers"
@@ -93,7 +93,7 @@
         }
       },
       "members": {
-        "description": "The speakers of this group (experimental).",
+        "description": "The speakers of this group.",
         "data": {
           "members": "Speakers"
         },

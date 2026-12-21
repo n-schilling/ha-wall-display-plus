@@ -1,6 +1,6 @@
 """Wall Display Plus: speaker and screen settings for wall displays.
 
-A config entry is a display or a speaker group (experimental) of displays.
+A config entry is a display or a speaker group of displays.
 """
 
 from __future__ import annotations

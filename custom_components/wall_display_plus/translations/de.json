@@ -5,7 +5,7 @@
         "description": "Ein weiteres Wall Display hinzufügen oder Displays gruppieren, um Ansagen auf allen gleichzeitig abzuspielen.",
         "menu_options": {
           "display": "Wall Display",
-          "group": "Lautsprechergruppe (experimentell)"
+          "group": "Lautsprechergruppe"
         }
       },
       "display": {
@@ -20,7 +20,7 @@
         }
       },
       "group": {
-        "description": "Eine Lautsprechergruppe spielt auf allen Mitgliedern gleichzeitig. Experimentell: Wie genau das zusammenpasst, hängt vom Netzwerk und den Displays ab.",
+        "description": "Eine Lautsprechergruppe spielt auf allen Mitgliedern gleichzeitig. Wie genau sie zusammen starten, hängt vom Netzwerk und den Displays ab.",
         "data": {
           "name": "Name",
           "members": "Lautsprecher"
@@ -93,7 +93,7 @@
         }
       },
       "members": {
-        "description": "Die Lautsprecher dieser Gruppe (experimentell).",
+        "description": "Die Lautsprecher dieser Gruppe.",
         "data": {
           "members": "Lautsprecher"
         },

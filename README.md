@@ -9,7 +9,7 @@ What it is for, for example:
 - household announcements where people are: washing machine, dishwasher or dryer done, window open while it rains;
 - a doorbell or alarm sound on the display in the living room, louder than the music;
 - quiet nights: announcements quieter or off, alarms still loud, and motion no longer wakes the screen;
-- the same announcement on several displays at once (experimental).
+- the same announcement on several displays at once.
 
 ## Design
 
@@ -73,9 +73,7 @@ Every clip is named `homeassistant_<tag>_<key>.<ext>`. The tag is random per con
 - If a cached clip is gone from the display, it is uploaded again.
 - `extra: {cache: false}` plays a clip without keeping it; it is deleted right after it was played.
 
-### Several displays (experimental)
-
-> **Experimental.** Playing on several displays at the same time was tested with simulated displays only. How close together the displays start depends on the network and the displays. Please report what you observe in an [issue](https://github.com/n-schilling/ha-wall-display-plus/issues).
+### Several displays
 
 One announcement for several displays plays on all of them at the same time:
 
@@ -87,7 +85,7 @@ One announcement for several displays plays on all of them at the same time:
 This works in two ways, without anything else to set up:
 
 - **Dynamic:** all speakers in one action call, for example `tts.speak` with several `media_player_entity_id`, or `media_player.play_media` with several entities. A media player group helper of Home Assistant works the same way.
-- **Speaker group:** a fixed group as its own media player, for automations that always announce in the same rooms. Add it with **Add integration → Wall Display Plus → Speaker group (experimental)** (offered once at least two displays are set up); change its members with **Configure**. The group's state is *playing* while any member plays; members that are unavailable are left out. Unlike a media player group helper, it waits until all members have started and reports failed members as an error.
+- **Speaker group:** a fixed group as its own media player, for automations that always announce in the same rooms. Add it with **Add integration → Wall Display Plus → Speaker group** (offered once at least two displays are set up); change its members with **Configure**. The group's state is *playing* while any member plays; members that are unavailable are left out. Unlike a media player group helper, it waits until all members have started and reports failed members as an error.
 
 A speaker that is targeted twice in one action (directly and through a group) plays once.
 
@@ -123,7 +121,7 @@ stateDiagram-v2
 | Maximum cache size | 500 MB | The cached clips may take at most this much storage on the display (10–10000 MB). When a new clip does not fit, the clips played longest ago are deleted first. A single clip larger than the limit is played once and not kept. |
 | Maximum text length | 500 characters | Longer texts are refused before the text-to-speech engine runs (50–5000). 500 characters are about 35 seconds of speech. |
 
-A speaker group (experimental) has one option, its **Speakers**: the speakers of at least two displays.
+A speaker group has one option, its **Speakers**: the speakers of at least two displays.
 
 ### Text-to-speech engine
 
@@ -238,7 +236,7 @@ data:
   media_content_id: https://example.com/doorbell.mp3
 ```
 
-The same announcement on two displays at once (experimental):
+The same announcement on two displays at once:
 
 ```yaml
 action: tts.speak
@@ -295,7 +293,7 @@ With several displays, a display at 0 % is left out and the others play.
 
 ## Known limitations
 
-- **Several displays (experimental)** start within the time the display needs to answer one request, not sample-accurate; on a busy network or a slow display you may hear an echo. Two announcements to several displays that share a display play one after another; announcements to different displays play at the same time.
+- **Several displays** start within the time the display needs to answer one request, not sample-accurate: a Wall Display and a Wall Display XL started about 0.1 s apart in a test. On a busy network or a slow display you may hear an echo. More than two displays at once are tested with simulated displays only. Two announcements to several displays that share a display play one after another; announcements to different displays play at the same time.
 - **Playing state:** the speaker is *playing* while its own clip plays. Firmware 2.8.2 keeps reporting an alert clip as playing long after it ended, so that report is not used; an alert started on the display itself is not shown.
 - **Volume:** the display has a single volume for music and announcements. The speaker sets it to the announcement volume (or the announcement's own) for each clip and goes back afterwards. If setting it fails, the clip plays at the current volume; if going back fails, it is tried again after five seconds and before the next clip. Music that plays while an announcement plays is heard at the announcement's volume for that time.
 - **A changed default TTS voice is not part of the cache.** A voice set in the announcement's options is; after changing the engine's or the assistant's default voice, press **Clear speaker cache**, otherwise cached announcements keep the old voice until they expire.
@@ -334,7 +332,7 @@ In Home Assistant a device belongs to a single integration, so the entities get 
 | Entity | What it does |
 |---|---|
 | Speaker (`media_player`) | Plays text to speech, media sources and audio URLs as announcements. Supports `tts.speak`, `media_player.play_media` (with `announce`), stop and media browsing (audio only). |
-| Speaker group (`media_player`, experimental) | Plays on all its member speakers at the same time; see [Several displays](#several-displays-experimental). Attribute `entity_id` lists the members. |
+| Speaker group (`media_player`) | Plays on all its member speakers at the same time; see [Several displays](#several-displays). Attribute `entity_id` lists the members. |
 | Motion wakes screen (`switch`, configuration) | Whether motion in front of the display wakes the screen. Touch always does. Only on a display with a motion sensor (Wall Display XL). |
 | Proximity wakes screen (`switch`, configuration) | Whether someone coming close to the display wakes the screen. Touch always does. Only on a display with a proximity sensor (Wall Display X2i). |
 | Dim screen when idle, Turn screen off when idle, Screen saver (`switch`, configuration) | The display's own screen settings. |

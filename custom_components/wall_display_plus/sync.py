@@ -1,4 +1,4 @@
-"""Play one announcement on several displays at the same time (experimental).
+"""Play one announcement on several displays at the same time.
 
 Home Assistant calls play_media once per target entity, all with the context
 of the same action call (tts.speak with several speakers, a media player

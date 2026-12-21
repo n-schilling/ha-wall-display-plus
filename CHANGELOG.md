@@ -4,6 +4,12 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-21
+
+### Changed
+
+- Several displays at the same time and speaker groups are no longer experimental: tested with a Wall Display and a Wall Display XL, which started about 0.1 s apart.
+
 ## [0.6.1] - 2026-12-07
 
 ### Changed

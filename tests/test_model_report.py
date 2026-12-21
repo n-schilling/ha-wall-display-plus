@@ -1,4 +1,4 @@
-"""Wall Display X2i (experimental) and what diagnostics tell about a new model."""
+"""Wall Display X2i and what diagnostics tell about a new model."""
 
 from __future__ import annotations
 

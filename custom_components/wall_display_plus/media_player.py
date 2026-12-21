@@ -1,4 +1,4 @@
-"""Speaker media players: one per display, and speaker groups (experimental)."""
+"""Speaker media players: one per display, and speaker groups."""
 
 from __future__ import annotations
 
@@ -283,7 +283,7 @@ class WallDisplaySpeaker(WallDisplayEntity, MediaPlayerEntity):
 
 
 class SpeakerGroup(MediaPlayerEntity):
-    """Plays on all its member speakers at the same time (experimental).
+    """Plays on all its member speakers at the same time.
 
     The members play together like the speakers of one tts.speak call; see
     sync.py. A member that is unavailable is left out.

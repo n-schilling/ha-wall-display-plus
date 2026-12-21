@@ -158,7 +158,7 @@ class WallDisplayConfigFlow(ConfigFlow, domain=DOMAIN):
         )
 
     async def async_step_group(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Create a speaker group (experimental)."""
+        """Create a speaker group."""
         errors: dict[str, str] = {}
         if user_input is not None:
             members = _unique(user_input[CONF_MEMBERS])

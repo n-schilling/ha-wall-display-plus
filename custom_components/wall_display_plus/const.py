@@ -7,7 +7,7 @@ from typing import Final
 
 DOMAIN: Final = "wall_display_plus"
 
-# A config entry is either a display or a speaker group (experimental).
+# A config entry is either a display or a speaker group.
 CONF_TYPE: Final = "type"
 TYPE_GROUP: Final = "group"
 CONF_MEMBERS: Final = "members"
