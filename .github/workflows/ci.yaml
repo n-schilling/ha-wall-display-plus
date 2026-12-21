@@ -54,7 +54,7 @@ jobs:
     # repository object (a scheduled run) must skip it as well
     if: ${{ github.event.repository.private == false }}
     steps:
-      - uses: hacs/action@d556e736723344f83838d08488c983a15381059a # 22.5.0
+      - uses: hacs/action@1ebf01c408f29afcb6406bd431bc98fd8cbb15aa # main 2026-06-08
         with:
           # No ignored checks: the Marketplace catalog accepts none
           category: integration
