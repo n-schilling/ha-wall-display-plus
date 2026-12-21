@@ -5,6 +5,9 @@
     "assist_pipeline",
     "tts"
   ],
+  "categories": [
+    "media_entertainment.speakers_audio"
+  ],
   "codeowners": [
     "@n-schilling"
   ],
