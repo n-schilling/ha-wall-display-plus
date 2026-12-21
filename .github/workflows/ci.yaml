@@ -33,6 +33,8 @@ jobs:
           ruff format --check .
       - name: Changelog has the version
         run: .github/scripts/changelog-section.sh CHANGELOG.md "$(jq -r '.version' custom_components/wall_display_plus/manifest.json)" > /dev/null
+      - name: Links of the README and the documents
+        run: python3 .github/scripts/check-links.py
       - name: Translations match strings.json
         run: diff custom_components/wall_display_plus/strings.json custom_components/wall_display_plus/translations/en.json
       - name: Every language has every text
