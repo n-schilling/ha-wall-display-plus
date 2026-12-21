@@ -48,12 +48,11 @@ jobs:
   hacs:
     name: HACS
     runs-on: ubuntu-latest
-    # Validates the repository for the Marketplace (hacs.json, manifest, info),
-    # with the HACS action the Marketplace grew out of. It validates public
-    # repositories only; compared with false on purpose: an event without a
-    # repository object (a scheduled run) must skip it as well
-    if: ${{ github.event.repository.private == false }}
+    # HACS cannot read the files of a private repository; runs once it is public
+    if: ${{ !github.event.repository.private }}
     steps:
+      # Every ref runs the container ghcr.io/hacs/action:main, so the newest
+      # commit of main is pinned
       - uses: hacs/action@1ebf01c408f29afcb6406bd431bc98fd8cbb15aa # main 2026-06-08
         with:
           # No ignored checks: the Marketplace catalog accepts none

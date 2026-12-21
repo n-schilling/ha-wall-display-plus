@@ -3,4 +3,6 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .venv/
+.venv-panel/
 .coverage
+custom_components/wall_display_plus/BUILD
