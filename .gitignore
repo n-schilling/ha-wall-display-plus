@@ -5,4 +5,3 @@ __pycache__/
 .venv/
 .venv-panel/
 .coverage
-custom_components/wall_display_plus/BUILD
