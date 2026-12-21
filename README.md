@@ -25,7 +25,7 @@ flowchart LR
         speaker["Speaker<br/>cache, volume, one clip at a time"]
         coordinator["Poll every 10 min<br/>checks MAC and password"]
     end
-    display(["Wall Display XL<br/>media library, speaker, screen"])
+    display(["Wall display<br/>media library, speaker, screen"])
     entities["Speaker media player<br/>switches, numbers, buttons<br/>diagnostic sensors"]
     automations["Your automations"]
     tts --> audio
@@ -151,7 +151,7 @@ To keep the host from long work by mistake, texts are limited to 500 characters 
 | Device | Status |
 |---|---|
 | Wall Display XL (SAWD-3A1XE10EU2), firmware 2.8.2, 2.8.4 and 2.8.5 | Supported and tested in daily use |
-| Wall Display (SAWD-0A1XX10EU1), firmware 2.8.5 | Supported. Tested: setup values, an announcement clip, the password. Not yet in daily use. It has no motion sensor, so the switch "Motion wakes screen" is missing. |
+| Wall Display (SAWD-0A1XX10EU1), firmware 2.8.5 | Supported. Tested: setup values, an announcement clip, the test announcement, the password and playing together with a Wall Display XL. Not yet in daily use. It has no motion sensor, so the switch "Motion wakes screen" is missing. |
 | Wall Display X2i (SAWD-5A1XX10EU0), firmware 2.8.5 or later | Supported. Tested: setup values, `tts.speak`, an audio URL, the test announcement, the password, the screen settings, restarting the display app and the CPU temperature. It wakes the screen by a proximity sensor instead of a motion sensor, so it has the switch "Proximity wakes screen". Not yet in daily use. |
 | Other wall displays | Not offered and refused during setup |
 
@@ -181,7 +181,7 @@ Two things show whether a new model works. The diagnostics tell what the display
 - **The password** itself is never sent: every request carries a SHA-256 digest computed from it, the only login the display offers. A device that reads a request could try to guess the password offline, so choose a long one.
 - **For sensitive texts use `extra: {cache: false}`:** the clip is deleted right after it was played.
 - **The connection to the display is plain HTTP** (the display offers nothing else). Announcements travel unencrypted through your local network.
-- **Diagnostics hold nothing personal:** no password, address or MAC, no cache keys, file names or play times, nothing about what the display played. Error messages leave out user, password and query part of URLs.
+- **Diagnostics hold nothing personal:** no password, address or MAC, no cache keys, file names or play times (only how many days ago the most and the least recently played cached clip played), nothing about what the display played. Error messages leave out user, password and query part of URLs.
 - **Clear speaker cache** also creates a new secret.
 - The integration sends no telemetry and contacts no third party; it only downloads URLs you ask it to play.
 
@@ -342,7 +342,7 @@ In Home Assistant a device belongs to a single integration, so the entities get 
 | Clear speaker cache (`button`, configuration) | Deletes every clip this integration put on the display and creates a new secret for the file names. |
 | Restart display app (`button`, configuration) | Restarts only the display app, faster than restarting the device; helps when the dashboard hangs. |
 | Free memory, Free storage, Cached clips, Cache size, Announcement delay, App started (`sensor`, diagnostic) | How the display and the speaker are doing. *Cached clips* has the attribute *File prefix* (`homeassistant_<tag>_`): every file of this integration in the display's media library starts with it. Which text a clip holds is not shown anywhere, on purpose. *App started* moves without a device restart when the display app crashed or was restarted. *Announcement delay* is the time from the request to the start of the last announcement. |
-| CPU temperature, Cache hit rate (`sensor`, diagnostic, disabled by default) | Temperature of the display's processor; share of announcements played without creating and uploading them again (since Home Assistant started). |
+| CPU temperature, Cache hit rate (`sensor`, diagnostic, disabled by default) | Temperature of the display's processor; share of announcements played without creating and uploading them again (since Home Assistant started or the entry was reloaded). |
 
 Brightness is left out on purpose. Since Home Assistant 2026.12 the official Shelly integration offers the automatic brightness and its minimum level. The manual level stays out: while automatic brightness is on, the display reports its current brightness (0 while the screen is off) as the manual level, so turning the automatic off could leave the screen black.
 
@@ -419,7 +419,7 @@ uv venv --python 3.14 && uv pip install -r requirements_test.txt \
 scripts/check.sh
 ```
 
-`scripts/check.sh` runs what CI runs: ruff, the changelog and translation checks, mypy, the tests with their coverage threshold and hassfest in Docker. The CI job HACS, which validates the repository for the Marketplace, runs on GitHub only.
+`scripts/check.sh` runs what CI runs: ruff, the changelog, link and translation checks, mypy, the tests with their coverage threshold and hassfest in Docker. The CI job HACS, which validates the repository for the Marketplace, runs on GitHub only.
 
 The tests run against a display simulated in memory (`tests/conftest.py`) and, for the RPC client, against a local HTTP twin that asks for the password like firmware 2.8.5 does (`tests/test_api.py`). The rules of the Home Assistant integration quality scale are tracked in [`quality_scale.yaml`](custom_components/wall_display_plus/quality_scale.yaml).
 

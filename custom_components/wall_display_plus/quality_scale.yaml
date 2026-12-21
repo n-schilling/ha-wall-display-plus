@@ -66,7 +66,10 @@ rules:
   devices: done
   diagnostics:
     status: done
-    comment: Without password, address, MAC, cache keys, file names, play times or played titles.
+    comment: >-
+      Without password, address, MAC, cache keys, file names, play times or
+      played titles; of the cache only counts, sizes and the age in days of the
+      most and least recently played clip.
   discovery: done
   discovery-update-info: done
   docs-data-update: done
