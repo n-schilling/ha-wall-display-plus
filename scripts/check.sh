@@ -10,7 +10,9 @@
 # GitHub, not from this checkout.
 #
 # The tools come from .venv when there is one, otherwise from PATH (a
-# devcontainer, another virtual environment, a system installation).
+# devcontainer, another virtual environment, a system installation). ruff and
+# mypy run in the versions of requirements_test.txt only: ruff through
+# .github/scripts/pinned.sh, another mypy stops the script.
 #
 # Hassfest needs Docker. Its image exists for amd64 only; on Apple silicon
 # Docker runs it emulated, which takes about 20 seconds, and on an ARM Linux
@@ -19,7 +21,7 @@
 # ghcr.io/home-assistant/hassfest` refreshes it, and the weekly CI run catches
 # a Home Assistant change in the meantime.
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 2
 
 tool() { # tool <name> [<alternative>]: the one in .venv, else the one on PATH
     local name
@@ -38,8 +40,12 @@ tool() { # tool <name> [<alternative>]: the one in .venv, else the one on PATH
     return 1
 }
 
-RUFF=$(tool ruff) || exit 2
 MYPY=$(tool mypy) || exit 2
+mypy_version=$(sed -n 's/^mypy==//p' requirements_test.txt)
+if [[ "$("$MYPY" --version)" != "mypy $mypy_version"* ]]; then
+    echo "$MYPY is not mypy $mypy_version; see README, section Development." >&2
+    exit 2
+fi
 PYTEST=$(tool pytest) || exit 2
 PYTHON=$(tool python python3) || exit 2
 
@@ -62,8 +68,8 @@ run() { # run <name> <command...>
 version=$("$PYTHON" -c 'import json, sys; print(json.load(open(sys.argv[1]))["version"])' \
     custom_components/wall_display_plus/manifest.json)
 
-run "Ruff check" "$RUFF" check .
-run "Ruff format" "$RUFF" format --check .
+run "Ruff check" .github/scripts/pinned.sh ruff check .
+run "Ruff format" .github/scripts/pinned.sh ruff format --check .
 run "Changelog has the version $version" bash -c \
     '.github/scripts/changelog-section.sh CHANGELOG.md "$1" > /dev/null' _ "$version"
 run "Links of the README and the documents" python3 .github/scripts/check-links.py
