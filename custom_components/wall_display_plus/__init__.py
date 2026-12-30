@@ -37,6 +37,8 @@ from .coordinator import (
     check_device,
     device_issue_id,
     is_group,
+    storage_issue_id,
+    unsupported_issue_id,
 )
 from .speaker import Speaker, owns
 
@@ -146,7 +148,8 @@ async def async_remove_entry(hass: HomeAssistant, entry: WallDisplayConfigEntry)
     )
     store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}.cache")
     tag = (await store.async_load() or {}).get("tag")
-    ir.async_delete_issue(hass, DOMAIN, device_issue_id(entry))
+    for issue_id in (device_issue_id, storage_issue_id, unsupported_issue_id):
+        ir.async_delete_issue(hass, DOMAIN, issue_id(entry))
     try:
         async with asyncio.timeout(REMOVE_TIMEOUT):
             # Only the configured display, see check_device

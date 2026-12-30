@@ -2,6 +2,13 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- The repair issue about too little storage on the display goes as soon as there is space again, not only with the next announcement.
+- Removing a display removes its repair issues, too.
+
 ## [0.6.2] - 2026-12-21
 
 ### Changed

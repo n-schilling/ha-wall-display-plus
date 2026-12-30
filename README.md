@@ -316,7 +316,7 @@ With several displays, a display at 0 % is left out and the others play.
 | Entities unavailable | The display is off or has a new address. Without a password, discovery picks up the new address; with a password, use **Reconfigure**. |
 | Repair issue "a different device answers at its address" | The display got a new address and another device the old one. Nothing is sent to that device. Give the display a fixed address in your router (DHCP reservation) and use **Reconfigure**. |
 | Repair issue "the display no longer asks for its password" | A password is stored, but the device at the address accepts requests without one. Nothing is sent to it. If you turned the password off yourself, remove it with **Reconfigure**; otherwise check which device has the address. |
-| Repair issue "storage almost full" | Delete photos, videos or music in the display's web interface. The issue disappears once a clip plays again. |
+| Repair issue "storage almost full" | Delete photos, videos or music in the display's web interface. The issue disappears once enough storage is free, with the next poll at the latest. |
 | "Unsupported media" or "not audio" | Only text to speech, media sources and http(s) URLs with audio can be played. |
 | "only played from public addresses" | The URL points into your network (or redirects there). Play the file through a media source instead, for example from **Media → My media**. |
 | "Unauthorized" when playing a URL | Only administrators may play URLs (automations and scripts may as well). Text to speech and media sources are open to every user. |

@@ -27,6 +27,7 @@ from .api import (
 from .const import (
     CONF_TYPE,
     DOMAIN,
+    FREE_SPACE_RESERVE,
     RETRY_INTERVAL,
     TYPE_GROUP,
     UNAVAILABLE_AFTER_FAILURES,
@@ -111,6 +112,16 @@ def device_issue_id(entry: ConfigEntry[Any]) -> str:
     return f"device_changed_{entry.entry_id}"
 
 
+def unsupported_issue_id(entry: ConfigEntry[Any]) -> str:
+    """Return the id of the repair issue for an incompatible firmware."""
+    return f"unsupported_firmware_{entry.entry_id}"
+
+
+def storage_issue_id(entry: ConfigEntry[Any]) -> str:
+    """Return the id of the repair issue for a display that is almost full."""
+    return f"storage_full_{entry.entry_id}"
+
+
 @callback
 def async_create_device_issue(
     hass: HomeAssistant, entry: ConfigEntry[Any], err: DeviceChangedError
@@ -163,6 +174,8 @@ class WallDisplayCoordinator(DataUpdateCoordinator[DisplayState]):
         self._read_cpu_temperature = _cpu_sensor_enabled(hass, entry)
         self._wake_sensor_asked = False
         self._failures = 0
+        # Bytes the clip needed that found the storage full
+        self.storage_needed = 0
         # Screen settings are written as whole sections: one write at a time
         self._ui_lock = asyncio.Lock()
         # Last timeout above 0 of each timed screen setting
@@ -207,6 +220,9 @@ class WallDisplayCoordinator(DataUpdateCoordinator[DisplayState]):
         self._failures = 0
         self.update_interval = UPDATE_INTERVAL
         ir.async_delete_issue(self.hass, DOMAIN, device_issue_id(self.config_entry))
+        free = state.device.fs_free if state.device else None
+        if free is not None and free - self.storage_needed >= FREE_SPACE_RESERVE:
+            ir.async_delete_issue(self.hass, DOMAIN, storage_issue_id(self.config_entry))
         self._update_firmware(state.device)
         return state
 

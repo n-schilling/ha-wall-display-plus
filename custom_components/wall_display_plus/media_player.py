@@ -40,7 +40,7 @@ from .const import (
     DOMAIN,
     FREE_SPACE_RESERVE,
 )
-from .coordinator import WallDisplayConfigEntry, is_group
+from .coordinator import WallDisplayConfigEntry, is_group, storage_issue_id, unsupported_issue_id
 from .entity import WallDisplayEntity
 from .speaker import Speaker
 from .sync import SYNC_TIMEOUT, SyncTimeoutError, get_sync_manager
@@ -68,16 +68,6 @@ async def async_setup_entry(
         async_add_entities([SpeakerGroup(entry)])
     else:
         async_add_entities([WallDisplaySpeaker(entry)])
-
-
-def unsupported_issue_id(entry: WallDisplayConfigEntry) -> str:
-    """Return the id of the repair issue for an incompatible firmware."""
-    return f"unsupported_firmware_{entry.entry_id}"
-
-
-def storage_issue_id(entry: WallDisplayConfigEntry) -> str:
-    """Return the id of the repair issue for a display that is almost full."""
-    return f"storage_full_{entry.entry_id}"
 
 
 async def _async_browse(hass: HomeAssistant, media_content_id: str | None) -> BrowseMedia:
@@ -227,6 +217,8 @@ class WallDisplaySpeaker(WallDisplayEntity, MediaPlayerEntity):
         )
 
     def _create_storage_issue(self, err: WallDisplayStorageError) -> None:
+        # The poll that finds this much free takes the issue away
+        self.coordinator.storage_needed = err.needed
         ir.async_create_issue(
             self.hass,
             DOMAIN,

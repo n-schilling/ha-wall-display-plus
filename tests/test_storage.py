@@ -151,6 +151,26 @@ async def test_storage_full_raises_and_creates_issue(
     assert ir.async_get(hass).async_get_issue("wall_display_plus", issue_id) is None
 
 
+async def test_storage_issue_goes_with_the_next_poll(
+    hass: HomeAssistant, display: FakeDisplay, setup_entry: MockConfigEntry, tts_audio
+) -> None:
+    """Freed storage takes the issue away without a clip, but only once a clip fits."""
+    coordinator = setup_entry.runtime_data.coordinator
+    issue_id = f"storage_full_{setup_entry.entry_id}"
+    display.fs_free = 50 * 1024 * 1024
+    with pytest.raises(HomeAssistantError, match="too little free storage"):
+        await _play(hass, _tts("a"))
+    display.fs_free = FREE_SPACE_RESERVE + len(AUDIO) - 1
+    await coordinator.async_refresh()
+    assert ir.async_get(hass).async_get_issue("wall_display_plus", issue_id) is not None
+    display.fs_free = None  # not reported: nobody knows
+    await coordinator.async_refresh()
+    assert ir.async_get(hass).async_get_issue("wall_display_plus", issue_id) is not None
+    display.fs_free = FREE_SPACE_RESERVE + len(AUDIO)
+    await coordinator.async_refresh()
+    assert ir.async_get(hass).async_get_issue("wall_display_plus", issue_id) is None
+
+
 async def test_foreign_files_are_never_evicted(
     hass: HomeAssistant, display: FakeDisplay, setup_entry: MockConfigEntry, tts_audio
 ) -> None:

@@ -35,6 +35,7 @@ from homeassistant.util import dt as dt_util
 from custom_components.wall_display_plus.api import (
     WallDisplayAuthError,
     WallDisplayError,
+    WallDisplayStorageError,
     WallDisplayUnsupportedError,
 )
 from custom_components.wall_display_plus.const import (
@@ -235,6 +236,23 @@ async def test_unsupported_firmware_creates_and_clears_issue(
     display.play_alert = original  # type: ignore[method-assign]
     await _play(hass, TTS)
     assert ir.async_get(hass).async_get_issue("wall_display_plus", issue_id) is None
+
+
+async def test_issues_go_with_the_entry(
+    hass: HomeAssistant, display: FakeDisplay, setup_entry: MockConfigEntry, tts_audio
+) -> None:
+    """Removing the display removes the repair issues its speaker raised."""
+    _fail(display, "play_alert", WallDisplayUnsupportedError("Method not found!"))
+    with pytest.raises(HomeAssistantError, match="firmware"):
+        await _play(hass, TTS)
+    _fail(display, "play_alert", WallDisplayStorageError(1, 1))
+    with pytest.raises(HomeAssistantError, match="free storage"):
+        await _play(hass, TTS)
+    issues = ir.async_get(hass).issues
+    assert len([i for d, i in issues if d == "wall_display_plus"]) == 2
+    await hass.config_entries.async_remove(setup_entry.entry_id)
+    await hass.async_block_till_done()
+    assert not [i for d, i in issues if d == "wall_display_plus"]
 
 
 async def test_tts_engine_failure(
@@ -533,19 +551,18 @@ async def test_stored_cache_is_loaded(
     hass: HomeAssistant, display: FakeDisplay, config_entry: MockConfigEntry, hass_storage
 ) -> None:
     """A cache written before is used after a restart."""
+    last_used = (dt_util.utcnow() - timedelta(days=1)).isoformat()
     hass_storage[f"wall_display_plus.{config_entry.entry_id}.cache"] = {
         "version": 1,
         "key": f"wall_display_plus.{config_entry.entry_id}.cache",
         "data": {
             "tag": "abcdef",
             "secret": "00" * 32,
-            "entries": {
-                "k": {"filename": "homeassistant_abcdef_k.mp3", "last_used": "2026-10-01T00:00:00"}
-            },
+            "entries": {"k": {"filename": "homeassistant_abcdef_k.mp3", "last_used": last_used}},
         },
     }
     config_entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(config_entry.entry_id)
     assert config_entry.runtime_data.speaker.entries == {
-        "k": {"filename": "homeassistant_abcdef_k.mp3", "last_used": "2026-10-01T00:00:00"}
+        "k": {"filename": "homeassistant_abcdef_k.mp3", "last_used": last_used}
     }
